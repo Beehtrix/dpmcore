@@ -706,12 +706,14 @@ class Unary(Operator):
             "operand_name": operand.name,
             "op": cls.op,
         }
+        interval_allowed = getattr(cls, "interval_allowed", False)
 
         if isinstance(operand, Scalar):
             final_type = unary_implicit_type_promotion(
                 operand.type,
                 op_type_to_check,
                 return_type=return_type,
+                interval_allowed=interval_allowed,
                 error_info=error_info,
             )
             labeled_scalar = cls.create_labeled_scalar(
@@ -732,6 +734,7 @@ class Unary(Operator):
                         operand.records,
                         op_type_to_check,
                         return_type,
+                        interval_allowed=interval_allowed,
                         error_info=error_info,
                     )
                 )
@@ -740,6 +743,7 @@ class Unary(Operator):
                     fact_component_type,
                     op_type_to_check,
                     return_type=return_type,
+                    interval_allowed=interval_allowed,
                     error_info=error_info,
                 )
                 if operand.records is not None:

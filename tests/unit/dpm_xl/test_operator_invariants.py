@@ -18,11 +18,21 @@ import pytest
 # between ``operators.aggregate`` and ``utils.operator_mapping`` before any
 # direct ``operators.*`` import.
 import dpmcore.dpm_xl.semantic_analyzer  # noqa: F401  (side-effects)
+from dpmcore.dpm_xl.operators.arithmetic import (  # noqa: E402
+    Exponential,
+    Logarithm,
+    NaturalLogarithm,
+    Power,
+    SquareRoot,
+)
 from dpmcore.dpm_xl.operators.base import (  # noqa: E402
     Binary as _BaseBinary,
 )
 from dpmcore.dpm_xl.operators.base import (  # noqa: E402
     PyOp,
+)
+from dpmcore.dpm_xl.operators.base import (  # noqa: E402
+    Unary as _BaseUnary,
 )
 from dpmcore.dpm_xl.operators.comparison import Equal, In  # noqa: E402
 from dpmcore.dpm_xl.operators.string import Len  # noqa: E402
@@ -314,6 +324,56 @@ class TestInRejectsNonSetRhs:
         with pytest.raises(SemanticError) as exc:
             In.validate(left, right)
         assert exc.value.code == "3-3"
+
+
+class TestIntervalOperands:
+    """Operators that declare ``interval_allowed = False`` must reject intervals.
+
+    Regression: ``Unary.validate_types`` did not pass ``cls.interval_allowed`` to
+    the type promotion, so ``sqrt``/``ln``/``exp`` accepted interval operands, and
+    the binary message read ``error_info["operand_name"]``, which binary
+    operators do not set, so ``log``/``power`` raised ``KeyError`` instead of
+    ``SemanticError("3-5")``.
+    """
+
+    @pytest.mark.parametrize(
+        "operator", [SquareRoot, NaturalLogarithm, Exponential]
+    )
+    def test_unary_interval_operand_is_rejected(
+        self, operator: type[_BaseUnary]
+    ) -> None:
+        from dpmcore.errors import SemanticError
+
+        operand = Scalar(
+            type_=Number(interval=True), name="n", origin="{r0010, c0010}"
+        )
+        with pytest.raises(SemanticError) as exc:
+            operator.validate_types(operand)
+        assert exc.value.code == "3-5"
+
+    @pytest.mark.parametrize("operator", [Logarithm, Power])
+    def test_binary_interval_operand_is_rejected(
+        self, operator: type[_BaseBinary]
+    ) -> None:
+        from dpmcore.errors import SemanticError
+
+        left = Scalar(
+            type_=Number(interval=True), name="n", origin="{r0010, c0010}"
+        )
+        right = ConstantOperand(
+            type_=ScalarFactory().scalar_factory("Integer"),
+            name="2",
+            origin="2",
+            value=2,
+        )
+        with pytest.raises(SemanticError) as exc:
+            operator.validate(left, right)
+        assert exc.value.code == "3-5"
+
+    def test_operator_without_intervals_still_accepts_a_number(self) -> None:
+        """The same operators keep working for plain (non-interval) numbers."""
+        operand = Scalar(type_=Number(), name="n", origin="n")
+        assert SquareRoot.validate_types(operand) is not None
 
 
 class TestMixedTypeOperands:

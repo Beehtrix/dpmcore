@@ -391,13 +391,18 @@ def binary_check_interval(
             right_operand, "interval", None
         )
         if interval and not interval_allowed:
-            origin = (
-                None
-                if error_info is None
-                else "{}({})".format(
+            if error_info is None:
+                origin = None
+            elif "operand_name" in error_info:
+                origin = "{}({})".format(
                     error_info["op"], error_info["operand_name"]
                 )
-            )
+            else:
+                origin = "operator={operator} {left} {right}".format(
+                    left=error_info.get("left_name"),
+                    operator=error_info["op"],
+                    right=error_info.get("right_name"),
+                )
             raise SemanticError("3-5", origin=origin)
         # interval may be None at runtime; preserve original behavior of passing
         # through without coercion.
