@@ -1619,7 +1619,7 @@ def test_collect_axis_dimensions_skip_abstract_in_writer():
 def test_writer_with_subcategory_on_column_and_row():
     """Column / row with subcategory triggers subcategory display addition."""
     layout = TableLayout(table_vid=1, table_code="SC", table_name="SC")
-    cats = [_dm(property_id=1, dimension_label="X", dimension_code="DC")]
+    cats = [_dm(property_id=1, dimension_label="X", dimension_code="ATY")]
     layout.columns = [
         _lh(
             header_id=1,
@@ -1650,6 +1650,58 @@ def test_writer_with_subcategory_on_column_and_row():
             if isinstance(v, str) and "[CAT:SC1]" in v:
                 found = True
     assert found
+
+
+def test_subcategory_suffix_only_on_main_property():
+    """A header's subcategory suffix stays on the main property annotation only.
+
+    The subcategory restricts the values of the header's main property (ATY).
+    Context items of the same header are not restricted by it, so they must
+    carry their plain label.
+    """
+    main = _dm(
+        property_id=1,
+        dimension_label="Main Property",
+        dimension_code="ATY",
+        domain_code="qCFX",
+        member_code="qCR",
+        member_label="Offsetting group",
+    )
+    context = _dm(
+        property_id=2,
+        dimension_label="Prudential portfolio",
+        dimension_code="qEEF",
+        domain_code="qEEF",
+        member_code="qPL",
+        member_label="Portfolio",
+    )
+    layout = TableLayout(table_vid=1, table_code="SC2", table_name="SC2")
+    layout.columns = [
+        _lh(
+            header_id=1,
+            code="0010",
+            label="C",
+            categorisations=[main, context],
+            subcategory_code="new_RP7",
+            subcategory_cat_code="qRP",
+        ),
+    ]
+    ws = ExcelLayoutWriter([layout]).write()["SC2"]
+    values = [v for row in ws.iter_rows(values_only=True) for v in row if v]
+
+    # The main property keeps the subcategory reference.
+    assert any(
+        isinstance(v, str)
+        and v.startswith(_member_display_label(main) + "[qRP:new_RP7]")
+        for v in values
+    )
+    # The context item is written without it.
+    assert _member_display_label(context) in values
+    assert not any(
+        isinstance(v, str)
+        and v.startswith(_member_display_label(context) + "[")
+        for v in values
+    )
 
 
 def test_apply_row_groups_no_excel_row_skip():

@@ -416,7 +416,7 @@ def test_column_annotation_subcategory_display():
                 sub_code="SC",
                 sub_cat="CAT",
                 cats=[
-                    _dm(prop_id=5, label="L", code="DC", domain="DOM", mc="m")
+                    _dm(prop_id=5, label="L", code="ATY", domain="DOM", mc="m")
                 ],
             )
         ],
@@ -443,7 +443,7 @@ def test_row_annotation_subcategory_display():
                 sub_code="SC",
                 sub_cat="CAT",
                 cats=[
-                    _dm(prop_id=5, label="L", code="DC", domain="DOM", mc="m")
+                    _dm(prop_id=5, label="L", code="ATY", domain="DOM", mc="m")
                 ],
             )
         ],

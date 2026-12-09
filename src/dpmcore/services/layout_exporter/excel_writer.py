@@ -940,7 +940,14 @@ class ExcelLayoutWriter:
                     )
                     if member:
                         display = _member_display_label(member)
-                        if ch.subcategory_code and ch.subcategory_cat_code:
+                        # The subcategory restricts the header's main
+                        # property (ATY) only. Context items of the same
+                        # header keep their plain label.
+                        if (
+                            member.dimension_code == "ATY"
+                            and ch.subcategory_code
+                            and ch.subcategory_cat_code
+                        ):
                             display += (
                                 f"[{ch.subcategory_cat_code}:"
                                 f"{ch.subcategory_code}]"
@@ -1007,7 +1014,13 @@ class ExcelLayoutWriter:
                         )
                     if member:
                         display = _member_display_label(member)
-                        if rh.subcategory_code and rh.subcategory_cat_code:
+                        # Same rule as the column annotations: only the
+                        # main property carries the subcategory.
+                        if (
+                            member.dimension_code == "ATY"
+                            and rh.subcategory_code
+                            and rh.subcategory_cat_code
+                        ):
                             display += (
                                 f"[{rh.subcategory_cat_code}:"
                                 f"{rh.subcategory_code}]"
